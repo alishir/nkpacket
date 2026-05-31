@@ -43,11 +43,11 @@
 
 -define(DEBUG(Txt, Args),
     case get(nkpacket_debug) of
-        true -> ?LLOG(debug, Txt, Args);
+        true -> _ = ?LLOG(debug, Txt, Args);
         _ -> ok
     end).
 
--define(LLOG(Type, Txt, Args), lager:Type("NkPACKET Cowboy "++Txt, Args)).
+-define(LLOG(Type, Txt, Args), _ = lager:Type("NkPACKET Cowboy "++Txt, Args)).
 
 
 -define(WS_PROTO_HD, <<"sec-websocket-protocol">>).
@@ -227,7 +227,7 @@ init([NkPort, #cowboy_filter{}=Filter]) ->
                 % Warning no compress!
             },
             Max = maps:get(tcp_max_connections, Meta, 1024),
-            ?DEBUG("starting Ranch ~p (max:~p) (opts:~p)", [RanchId, Max, CowboyOpts2]),
+            _ = ?DEBUG("starting Ranch ~p (max:~p) (opts:~p)", [RanchId, Max, CowboyOpts2]),
             {ok, RanchPid} = ranch_listener_sup:start_link(
                 RanchId,
                 RanchMod,
@@ -268,7 +268,7 @@ init([NkPort, #cowboy_filter{}=Filter]) ->
             },
             {ok, register(State)};
         {error, Error} ->
-            ?LLOG(error, "could not start ~p transport on ~p:~p (~p)", 
+            _ = ?LLOG(error, "could not start ~p transport on ~p:~p (~p)", 
                    [Transp, ListenIp, ListenPort, Error]),
             {stop, Error}
     end.
@@ -296,7 +296,7 @@ handle_call(get_state, _From, State) ->
     {reply, State, State};
 
 handle_call(Msg, _From, State) ->
-    lager:error("Module ~p received unexpected call: ~p", [?MODULE, Msg]),
+    _ = lager:error("Module ~p received unexpected call: ~p", [?MODULE, Msg]),
     {noreply, State}.
 
 
@@ -305,7 +305,7 @@ handle_call(Msg, _From, State) ->
     {noreply, #state{}} | {stop, term(), #state{}}.
 
 handle_cast(Msg, State) ->
-    lager:error("Module ~p received unexpected cast: ~p", [?MODULE, Msg]),
+    _ = lager:error("Module ~p received unexpected cast: ~p", [?MODULE, Msg]),
     {noreply, State}.
 
 
@@ -317,13 +317,13 @@ handle_info({'DOWN', MRef, process, _Pid, _Reason}=Msg, State) ->
     #state{filters=Filters} = State,
     case lists:keytake(MRef, #cowboy_filter.mon, Filters) of
         {value, _, []} ->
-            ?DEBUG("last server leave", []),
+            _ = ?DEBUG("last server leave", []),
             {stop, normal, State};
         {value, _, Filters1} ->
-            ?DEBUG("server leave", []),
+            _ = ?DEBUG("server leave", []),
             {noreply, register(State#state{filters=Filters1})};
         false ->
-            lager:warning("Module ~p received unexpected info: ~p", [?MODULE, Msg]),
+            _ = lager:warning("Module ~p received unexpected info: ~p", [?MODULE, Msg]),
             {noreply, State}
     end;
 
@@ -331,7 +331,7 @@ handle_info({'EXIT', Pid, Reason}, #state{ranch_pid=Pid}=State) ->
     {stop, {ranch_stop, Reason}, State};
 
 handle_info(Msg, State) ->
-    lager:warning("Module ~p received unexpected info: ~p", [?MODULE, Msg]),
+    _ = lager:warning("Module ~p received unexpected info: ~p", [?MODULE, Msg]),
     {noreply, State}.
 
 
@@ -348,7 +348,7 @@ code_change(_OldVsn, State, _Extra) ->
     ok.
 
 terminate(Reason, #state{ranch_pid=RanchPid}=State) ->  
-    ?DEBUG("listener stop: ~p", [Reason]),
+    _ = ?DEBUG("listener stop: ~p", [Reason]),
     #state{
         ranch_id = RanchId,
         nkport = #nkport{transp=Transp, socket=Socket}
@@ -389,7 +389,7 @@ execute(Req, Env) ->
     term().
 
 execute([], Req, _Env) ->
-    ?LLOG(info, "url ~s not matched", [cowboy_req:path(Req)]),
+    _ = ?LLOG(info, "url ~s not matched", [cowboy_req:path(Req)]),
     {stop, reply(404, Req)};
 
 execute([Filter|Rest], Req, Env) ->
@@ -425,7 +425,7 @@ execute([Filter|Rest], Req, Env) ->
         check_paths(ReqPaths, Paths)
     of
         {true, SubPath} ->
-            ?DEBUG("selected: ~p (~p) ~p (~p), ~p (~p), ~p (~p)",
+            _ = ?DEBUG("selected: ~p (~p) ~p (~p), ~p (~p), ~p (~p)",
                 [ReqType, Type, ReqHost, Host, ReqPaths, Paths, ReqWsProto, WsProto]),
             Req2 = case WsProto of
                 any ->
@@ -440,7 +440,7 @@ execute([Filter|Rest], Req, Env) ->
                     Result
             end;
         false ->
-            ?DEBUG("skipping: ~p (~p) ~p (~p), ~p (~p), ~p (~p)",
+            _ = ?DEBUG("skipping: ~p (~p) ~p (~p), ~p (~p), ~p (~p)",
                 [ReqType, Type, ReqHost, Host, ReqPaths, Paths, ReqWsProto, WsProto]),
             execute(Rest, Req, Env)
     end.

@@ -47,7 +47,7 @@
         _ -> ok
     end).
 
--define(LLOG(Type, Txt, Args), lager:Type("NkPACKET WS "++Txt, Args)).
+-define(LLOG(Type, Txt, Args), _ = lager:Type("NkPACKET WS "++Txt, Args)).
 
 
 %% ===================================================================
@@ -162,8 +162,8 @@ init([NkPort]) ->
             ws_proto = maps:get(ws_proto, Meta, any),
             meta = Meta2
         },
-        ?DEBUG("starting nkpacket_cowboy (~p) (~p)",
-               [lager:pr(NkPort1, ?MODULE), lager:pr(Filter, ?MODULE)]),
+        _ = ?DEBUG("starting nkpacket_cowboy (~p) (~p)",
+               [_ = lager:pr(NkPort1, ?MODULE), _ = lager:pr(Filter, ?MODULE)]),
         SharedPid = case nkpacket_cowboy:start(NkPort1, Filter) of
             {ok, SharedPid0} -> SharedPid0;
             {error, Error} -> throw(Error)
@@ -195,7 +195,7 @@ init([NkPort]) ->
             _ -> 
                 undefined
         end,
-        ?DEBUG("created ~p listener for ~p:~p:~p (~p, ~p, ~p) (~p)", 
+        _ = ?DEBUG("created ~p listener for ~p:~p:~p (~p, ~p, ~p) (~p)", 
                [Protocol, Transp, LocalIp, LocalPort, 
                 Host, Path, WsProto, self()]),
         State = #state{
@@ -244,10 +244,10 @@ handle_call({nkpacket_start, Ip, Port, FilterMeta, Pid}, _From, State) ->
 %%
 %%    case nkpacket_connection:start(NkPort1) of
 %%        {ok, #nkport{pid=ConnPid}=NkPort2} ->
-%%            ?DEBUG("listener accepted connection: ~p", [NkPort2]),
+%%            _ = ?DEBUG("listener accepted connection: ~p", [NkPort2]),
 %%            {reply, {ok, ConnPid}, State};
 %%        {error, Error} ->
-%%            ?DEBUG("listener did not accepted connection: ~p", [Error]),
+%%            _ = ?DEBUG("listener did not accepted connection: ~p", [Error]),
 %%            {reply, next, State}
 %%    end;
 
@@ -285,7 +285,7 @@ handle_info({'DOWN', MRef, process, _Pid, _Reason}, #state{monitor_ref=MRef}=Sta
     {stop, normal, State};
 
 handle_info({'DOWN', _MRef, process, Pid, Reason}, #state{shared=Pid}=State) ->
-    ?DEBUG("received SHARED stop", []),
+    _ = ?DEBUG("received SHARED stop", []),
     {stop, Reason, State};
 
 handle_info(Msg, #state{nkport=NkPort}=State) ->
@@ -433,13 +433,13 @@ websocket_info(nkpacket_stop, ConnPid) ->
     {stop, ConnPid};
 
 websocket_info(Info, ConnPid) ->
-    lager:error("Module ~p received unexpected info ~p", [?MODULE, Info]),
+    _ = lager:error("Module ~p received unexpected info ~p", [?MODULE, Info]),
     {ok, ConnPid}.
 
 
 %%%% @private
 terminate(Reason, _Req, ConnPid) ->
-    ?DEBUG("WS terminate: ~p (~p)", [Reason, ConnPid]),
+    _ = ?DEBUG("WS terminate: ~p (~p)", [Reason, ConnPid]),
     nkpacket_connection:stop(ConnPid, normal),
     ok.
 
@@ -461,7 +461,7 @@ connect_outbound(#nkport{remote_ip=Ip, remote_port=Port, opts=Opts, transp=ws}) 
         Timeout0 ->
             Timeout0
     end,
-    ?DEBUG("connect to: ws:~p:~p (~p)", [Ip, Port, SocketOpts]),
+    _ = ?DEBUG("connect to: ws:~p:~p (~p)", [Ip, Port, SocketOpts]),
     case gen_tcp:connect(Ip, Port, SocketOpts, ConnTimeout) of
         {ok, Socket} ->
             {ok, inet, Socket};
@@ -483,7 +483,7 @@ connect_outbound(#nkport{remote_ip=Ip, remote_port=Port, opts=Opts, transp=wss})
         _ ->
             Ip
     end,
-    ?DEBUG("connect to: wss:~p:~p (~p)", [Host, Port, SocketOpts]),
+    _ = ?DEBUG("connect to: wss:~p:~p (~p)", [Host, Port, SocketOpts]),
     case ssl:connect(Host, Port, SocketOpts, ConnTimeout) of
         {ok, Socket} ->
             {ok, ssl, Socket};

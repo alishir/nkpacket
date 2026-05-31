@@ -152,8 +152,8 @@ init([NkPort]) ->
             },
             {ok, State};
         {error, Error} ->
-            ?LLOG(error, "could not start SCTP transport on ~p:~p (~p)", 
-                   [Ip, Port, Error]),
+            _ = ?LLOG(error, "could not start SCTP transport on ~p:~p (~p)", 
+		      [Ip, Port, Error]),
             {stop, Error}
     end.
 
@@ -246,7 +246,7 @@ handle_info({sctp, Socket, Ip, Port, {Anc, SAC}}, State) ->
     #nkport{class=Class, protocol=Proto} = NkPort,
     State1 = case SAC of
         #sctp_assoc_change{state=comm_up, assoc_id=AssocId} ->
-            ?DEBUG("COMM_UP: ~p", [AssocId]),
+            _ = ?DEBUG("COMM_UP: ~p", [AssocId]),
             #state{pending_froms=Froms} = State,
             case lists:keytake({Ip, Port}, 1, Froms) of
                 {value, {_, From, Meta}, Froms1} -> 
@@ -262,7 +262,7 @@ handle_info({sctp, Socket, Ip, Port, {Anc, SAC}}, State) ->
                     State
             end;
         #sctp_assoc_change{state=shutdown_comp, assoc_id=AssocId} ->
-            ?DEBUG("COMM_DOWN: ~p", [AssocId]),
+            _ = ?DEBUG("COMM_DOWN: ~p", [AssocId]),
             Conn = #nkconn{protocol=Proto, transp=sctp, ip=Ip, port=Port, opts=#{class=>Class}},
             case nkpacket_transport:get_connected(Conn) of
                 [Pid|_] -> nkpacket_connection:stop(Pid, normal);
@@ -281,11 +281,11 @@ handle_info({sctp, Socket, Ip, Port, {Anc, SAC}}, State) ->
                 {ok, Pid} when is_pid(Pid) ->
                     nkpacket_connection:incoming(Pid, Data);
                 {error, Error} ->
-                    ?LLOG(info, "error ~p on SCTP connection up", [Error])
+                    _ = ?LLOG(info, "error ~p on SCTP connection up", [Error])
             end,
             State;
         Other ->
-            ?LLOG(info, "SCTP unknown data from ~p, ~p: ~p", [Ip, Port, Other]),
+            _ = ?LLOG(info, "SCTP unknown data from ~p, ~p: ~p", [Ip, Port, Other]),
             State
     end,
     ok = inet:setopts(Socket, [{active, once}]),
@@ -328,7 +328,7 @@ code_change(_OldVsn, State, _Extra) ->
     ok.
 
 terminate(Reason, #state{nkport=NkPort, socket=Socket}=State) ->  
-    ?DEBUG("server process stopped", []),
+    _ = ?DEBUG("server process stopped", []),
     catch call_protocol(listen_stop, [Reason, NkPort], State),
     gen_sctp:close(Socket).
 

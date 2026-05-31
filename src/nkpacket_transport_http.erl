@@ -87,7 +87,7 @@ connect(NkPort) ->
         _ -> ok
     end).
 
--define(LLOG(Type, Txt, Args), lager:Type("NkPACKET HTTP "++Txt, Args)).
+-define(LLOG(Type, Txt, Args), _ = lager:Type("NkPACKET HTTP "++Txt, Args)).
 
 
 %% ===================================================================
@@ -215,10 +215,10 @@ handle_call({nkpacket_start, Ip, Port, Pid}, _From, State) ->
             case nkpacket_connection:start(NkPort1) of
                 {ok, ConnPid} ->
                     NkPort2 = NkPort1#nkport{pid=ConnPid, opts=Opts},
-                    ?DEBUG("listener accepted connection: ~p", [NkPort2]),
+                    _ = ?DEBUG("listener accepted connection: ~p", [NkPort2]),
                     {reply, {ok, NkPort2}, State};
                 {error, Error} ->
-                    ?DEBUG("listener did not accepted connection:"
+                    _ = ?DEBUG("listener did not accepted connection:"
                             " ~p", [Error]),
                     {reply, next, State}
             end;
@@ -261,7 +261,7 @@ handle_info({'DOWN', MRef, process, _Pid, _Reason}, #state{monitor_ref=MRef}=Sta
     {stop, normal, State};
 
 handle_info({'DOWN', _MRef, process, Pid, Reason}, #state{shared=Pid}=State) ->
-    ?DEBUG("received SHARED stop", []),
+    _ = ?DEBUG("received SHARED stop", []),
     {stop, Reason, State};
 
 handle_info(Msg, #state{nkport=NkPort}=State) ->
@@ -310,7 +310,7 @@ cowboy_init(Pid, Req, PathList, _FilterMeta, Env) ->
                     {redirect, Path} ->
                         Uri = list_to_binary(cowboy_req:uri(Req)),
                         Url = nkpacket_util:join_path(Uri, Path),
-                        ?DEBUG("HTTP redirected to ~s", [Url]),
+                        _ = ?DEBUG("HTTP redirected to ~s", [Url]),
                         Req2 = cowboy_req:set_resp_header(<<"location">>, Url, Req),
                         {ok, nkpacket_cowboy:reply(301, #{}, <<>>, Req2), Env};
                     {cowboy_static, Opts} ->
@@ -343,7 +343,7 @@ cowboy_init(Pid, Req, PathList, _FilterMeta, Env) ->
     end,
     case nklib_util:do_try(Fun) of
         {exception, {Class, {Error, Trace}}} ->
-            lager:warning("NkPACKET HTTP EXPCEPTION ~p", [{Class, {Error, Trace}}]),
+            _ = lager:warning("NkPACKET HTTP EXPCEPTION ~p", [{Class, {Error, Trace}}]),
             erlang:raise(Class, Error, Trace);
         Other ->
             Other
@@ -366,7 +366,7 @@ connect_outbound(#nkport{remote_ip=Ip, remote_port=Port, opts=Opts, transp=http}
         Timeout0 ->
             Timeout0
     end,
-    ?DEBUG("connecting to http:~p:~p (~p)", [Ip, Port, SocketOpts]),
+    _ = ?DEBUG("connecting to http:~p:~p (~p)", [Ip, Port, SocketOpts]),
     case gen_tcp:connect(Ip, Port, SocketOpts, ConnTimeout) of
         {ok, Socket} ->
             {ok, inet, Socket};
@@ -388,7 +388,7 @@ connect_outbound(#nkport{remote_ip=Ip, remote_port=Port, opts=Opts, transp=https
         _ ->
             Ip
     end,
-    ?DEBUG("connecting to https:~p:~p (~p)", [Host, Port, SocketOpts]),
+    _ = ?DEBUG("connecting to https:~p:~p (~p)", [Host, Port, SocketOpts]),
     case ssl:connect(Host, Port, SocketOpts, ConnTimeout) of
         {ok, Socket} ->
             {ok, ssl, Socket};

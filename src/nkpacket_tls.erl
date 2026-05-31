@@ -52,7 +52,7 @@ make_outbound_opts(#{tls_verify:=host, host:=Host}) ->
     maps:to_list(Opts);
 
 make_outbound_opts(#{tls_verify:=host}=Opts) ->
-    lager:warning("NkPACKET: TLS host is not available"),
+    _ = lager:warning("NkPACKET: TLS host is not available"),
     make_outbound_opts(maps:remove(tls_verify, Opts));
 
 make_outbound_opts(Opts) ->

@@ -240,8 +240,8 @@ init_protocol(Protocol, Fun, Arg) ->
             TryFun = fun() -> Protocol:Fun(Arg) end,
             case nklib_util:do_try(TryFun) of
                 {exception, {Class, {Reason, Stacktrace}}} ->
-                    lager:error("Exception ~p (~p) calling ~p:~p(~p). Stack: ~p", 
-                                [Class, Reason, Protocol, Fun, Arg, Stacktrace]),
+                    _ =lager:error("Exception ~p (~p) calling ~p:~p(~p). Stack: ~p", 
+				   [Class, Reason, Protocol, Fun, Arg, Stacktrace]),
                     erlang:Class([{reason, Reason}, {stacktrace, Stacktrace}]);
                 Other ->
                     Other
@@ -264,7 +264,7 @@ call_protocol(Fun, Args, State, Pos) ->
         false when Fun==conn_handle_call; Fun==conn_handle_cast; 
                    Fun==conn_handle_info; Fun==listen_handle_call; 
                    Fun==listen_handle_cast; Fun==listen_handle_info ->
-            lager:error("Module ~p received unexpected ~p: ~p", [?MODULE, Fun, Args]),
+            _ = lager:error("Module ~p received unexpected ~p: ~p", [?MODULE, Fun, Args]),
             undefined;
         false ->
             undefined;
@@ -281,8 +281,8 @@ call_protocol(Fun, Args, State, Pos) ->
             end,
             case nklib_util:do_try(TryFun) of
                 {exception, {EClass, {Reason, Stacktrace}}} ->
-                    lager:error("Exception ~p (~p) calling ~p:~p(~p). Stack: ~p", 
-                                [EClass, Reason, Protocol, Fun, Args, Stacktrace]),
+                    _ = lager:error("Exception ~p (~p) calling ~p:~p(~p). Stack: ~p", 
+				    [EClass, Reason, Protocol, Fun, Args, Stacktrace]),
                     erlang:EClass([{reason, Reason}, {stacktrace, Stacktrace}]);
                 Other ->
                     Other

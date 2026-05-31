@@ -93,7 +93,7 @@ default_port(https) -> 443.
 conn_init(NkPort) ->
 	#nkport{remote_ip=Ip, remote_port=Port, opts=Opts} = NkPort,
     {ok, UserState1} = nkpacket:get_user_state(NkPort),
-	?DEBUG("protocol init", [], NkPort),
+	_ = ?DEBUG("protocol init", [], NkPort),
     UserState2 = case UserState1 of
         undefined ->
             #{};
@@ -153,7 +153,7 @@ conn_timeout(_NkPort, #state{refresh_req=undefined}=State) ->
     {stop, normal, State};
 
 conn_timeout(_NkPort, #state{refresh_req=Refresh}=State) ->
-    ?DEBUG("sending refresh", [], _NkPort),
+    _ = ?DEBUG("sending refresh", [], _NkPort),
     nkpacket_connection:send_async(self(), {nkpacket_http, Refresh}),
     {ok, State}.
 
@@ -239,7 +239,7 @@ handle(Data, NkPort, #state{next=head, buff=Buff}=State) ->
 	end;
 
 handle(Data, NkPort, #state{next={body, Length}}=State) ->
-    ?DEBUG("parsing body: ~s", [Data], NkPort),
+    _ = ?DEBUG("parsing body: ~s", [Data], NkPort),
 	#state{buff=Buff, streams=[{Ref, Pid}|_]} = State,
 	Data1 = << Buff/binary, Data/binary>>,
 	case byte_size(Data1) of
@@ -255,7 +255,7 @@ handle(Data, NkPort, #state{next={body, Length}}=State) ->
 	end;
 
 handle(Data, NkPort, #state{next=chunked}=State) ->
-    ?DEBUG("parsing chunked: ~s", [Data], NkPort),
+    _ = ?DEBUG("parsing chunked: ~s", [Data], NkPort),
 	#state{buff=Buff, streams=[{Ref, Pid}|_]} = State,
 	Data1 = << Buff/binary, Data/binary>>,
 	case parse_chunked(Data1) of
@@ -270,7 +270,7 @@ handle(Data, NkPort, #state{next=chunked}=State) ->
 	end;
 
 handle(Data, _NkPort, #state{next=stream, streams=[{Ref, Pid}|_]}=State) ->
-    ?DEBUG("parsing stream: ~s", [Data], _NkPort),
+    _ = ?DEBUG("parsing stream: ~s", [Data], _NkPort),
 	notify(Ref, Pid, {chunk, Data}),
 	{ok, State}.
 
@@ -281,9 +281,9 @@ handle(Data, _NkPort, #state{next=stream, streams=[{Ref, Pid}|_]}=State) ->
 
 handle_head(Data, NkPort, #state{streams=[{Ref, Pid}|_]}=State) ->
 	{_Version, Status, _Msg, Rest} = cow_http:parse_status_line(Data),
-    ?DEBUG("received head: ~s ~p ~s", [_Version, Status, _Msg], NkPort),
+    _ = ?DEBUG("received head: ~s ~p ~s", [_Version, Status, _Msg], NkPort),
 	{Hds, Rest2} = cow_http:parse_headers(Rest),
-    ?DEBUG("received headers: ~p", [Hds], NkPort),
+    _ = ?DEBUG("received headers: ~p", [Hds], NkPort),
 	notify(Ref, Pid, {head, Status, Hds}),
 	Remaining = case lists:keyfind(<<"content-length">>, 1, Hds) of
 		{_, <<"0">>} ->
@@ -303,7 +303,7 @@ handle_head(Data, NkPort, #state{streams=[{Ref, Pid}|_]}=State) ->
 					end
 			end
 	end,
-    ?DEBUG("remaining: ~p", [Remaining], NkPort),
+    _ = ?DEBUG("remaining: ~p", [Remaining], NkPort),
 	State1 = case Remaining of
 		0 ->
 			notify(Ref, Pid, {body, <<>>}),
